@@ -111,13 +111,25 @@ public class MainActivity extends Activity {
 
         section("Margins");
         LinearLayout c = card();
-        slider(c, "Left & right", "h");
+        slider(c, "Left & right", "h", MAX);
         divider(c);
-        slider(c, "Top & bottom", "v");
+        slider(c, "Top & bottom", "v", MAX);
         status = note("");
         status.setPadding(dp(18), dp(2), dp(18), dp(14));
         c.addView(status);
         showStatus(null);
+
+        section("Rounded corners");
+        LinearLayout k = card();
+        slider(k, "Radius", "r", 200);
+        k.addView(note("Turn on \"Screen Margin corners\" in Accessibility once. If Android "
+                + "says the setting is restricted: App info > menu > Allow restricted settings."));
+        k.addView(button("Accessibility settings", false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            }
+        }));
 
         section("Check it");
         LinearLayout t = card();
@@ -133,7 +145,7 @@ public class MainActivity extends Activity {
         View reset = button("Full screen (reset)", false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                prefs.edit().putInt("h", 0).putInt("v", 0).apply();
+                prefs.edit().putInt("h", 0).putInt("v", 0).putInt("r", 0).apply();
                 handler.removeCallbacks(apply);
                 applyNow();
                 build();
@@ -310,7 +322,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ widgets --
 
     /** A 1 px step slider with - / + buttons; applies 0.6 s after the last change. */
-    private void slider(LinearLayout card, String title, final String key) {
+    private void slider(LinearLayout card, String title, final String key, int max) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(16), dp(18), dp(14));
@@ -325,7 +337,7 @@ public class MainActivity extends Activity {
         box.addView(head);
 
         final SeekBar bar = new SeekBar(this);
-        bar.setMax(MAX);
+        bar.setMax(max);
         Ui.tint(bar);
         bar.setProgress(prefs.getInt(key, 0));
         value.setText(label(bar.getProgress()));
@@ -371,7 +383,7 @@ public class MainActivity extends Activity {
         b.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                bar.setProgress(Math.max(0, Math.min(MAX, bar.getProgress() + d)));
+                bar.setProgress(Math.max(0, Math.min(bar.getMax(), bar.getProgress() + d)));
             }
         });
         return b;

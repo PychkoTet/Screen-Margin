@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="corners_description">Draws rounded black corners over the screen. Reads nothing and collects nothing.</string>
+</resources>
