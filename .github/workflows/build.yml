@@ -1,0 +1,32 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;36.0.0"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p out/gen out/classes out/dex out/libs
+          for f in libs/*.jar; do [ -e "$f" ] && cp "$f" out/libs/; done
+          for f in libs/*.aar; do [ -e "$f" ] && unzip -p "$f" classes.jar > "out/libs/$(basename "$f" .aar).jar"; done
+          "$BT/aapt2" compile --dir res -o out/res.zip
+          "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 34 --java out/gen -o out/app.apk out/res.zip
+          CP="$JAR$(printf ':%s' out/libs/*.jar)"
+          javac -source 8 -target 8 -classpath "$CP" -d out/classes $(find src out/gen -name '*.java')
+          "$BT/d8" --min-api 28 --lib "$JAR" --output out/dex $(find out/classes -name '*.class') out/libs/*.jar
+          (cd out/dex && zip ../app.apk classes*.dex)
+          "$BT/zipalign" -f 4 out/app.apk out/aligned.apk
+          keytool -genkeypair -keystore out/k.jks -storepass android -keypass android -alias k -keyalg RSA -validity 10000 -dname CN=local
+          "$BT/apksigner" sign --ks out/k.jks --ks-pass pass:android --out out/ScreenMargin.apk out/aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenMargin
+          path: out/ScreenMargin.apk
